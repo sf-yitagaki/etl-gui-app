@@ -47,7 +47,51 @@ CREATE TABLE IF NOT EXISTS SPCS_GUI_APP.WORKFLOWS.SAVED_WORKFLOWS (
 );
 
 -- ==============================================
--- 5. Copy Sample Data (Optional)
+-- 5. Create Jobs Management Table
+-- ==============================================
+CREATE TABLE IF NOT EXISTS SPCS_GUI_APP.WORKFLOWS.JOBS (
+    ID VARCHAR PRIMARY KEY,
+    NAME VARCHAR NOT NULL,
+    DESCRIPTION VARCHAR,
+    WORKFLOW_ID VARCHAR NOT NULL REFERENCES SPCS_GUI_APP.WORKFLOWS.SAVED_WORKFLOWS(ID),
+    JOB_TYPE VARCHAR NOT NULL,  -- 'scheduled' or 'triggered'
+    STATUS VARCHAR DEFAULT 'suspended',  -- 'suspended', 'running', 'failed'
+    
+    -- Schedule configuration (for scheduled jobs)
+    SCHEDULE_TYPE VARCHAR,  -- 'interval' or 'cron'
+    INTERVAL_VALUE INTEGER,
+    INTERVAL_UNIT VARCHAR,  -- 'SECONDS', 'MINUTES', 'HOURS'
+    CRON_EXPRESSION VARCHAR,
+    TIMEZONE VARCHAR DEFAULT 'Asia/Tokyo',
+    
+    -- Trigger configuration (for triggered jobs)
+    TRIGGER_TYPE VARCHAR,  -- 'stream'
+    SOURCE_DATABASE VARCHAR,
+    SOURCE_SCHEMA VARCHAR,
+    SOURCE_TABLE VARCHAR,
+    STREAM_TYPE VARCHAR DEFAULT 'standard',  -- 'standard' or 'append_only'
+    CHECK_INTERVAL_MINUTES INTEGER DEFAULT 5,
+    
+    -- Snowflake object references
+    TASK_NAME VARCHAR,
+    STREAM_NAME VARCHAR,
+    WAREHOUSE VARCHAR,
+    SERVERLESS_SIZE VARCHAR DEFAULT 'XSMALL',
+    
+    -- Timestamps
+    CREATED_AT TIMESTAMP_NTZ DEFAULT CURRENT_TIMESTAMP(),
+    UPDATED_AT TIMESTAMP_NTZ DEFAULT CURRENT_TIMESTAMP(),
+    LAST_RUN_AT TIMESTAMP_NTZ,
+    NEXT_RUN_AT TIMESTAMP_NTZ,
+    CREATED_BY VARCHAR
+);
+
+-- Create index for faster lookups
+CREATE OR REPLACE INDEX IF NOT EXISTS IDX_JOBS_WORKFLOW_ID 
+    ON SPCS_GUI_APP.WORKFLOWS.JOBS(WORKFLOW_ID);
+
+-- ==============================================
+-- 6. Copy Sample Data (Optional)
 -- ==============================================
 -- Uncomment if you want to copy sample data
 -- CREATE TABLE IF NOT EXISTS SPCS_GUI_APP.DATA.FIN_CUSTOMERS AS 
@@ -56,7 +100,7 @@ CREATE TABLE IF NOT EXISTS SPCS_GUI_APP.WORKFLOWS.SAVED_WORKFLOWS (
 --     SELECT * FROM GUI_APPS.IMPORT_DATA.FIN_TRANSACTION;
 
 -- ==============================================
--- 6. Create Service (After pushing Docker image)
+-- 7. Create Service (After pushing Docker image)
 -- ==============================================
 -- Run after: docker push <repository_url>/etl-gui:latest
 
@@ -87,7 +131,7 @@ $$
   MAX_INSTANCES=1;
 
 -- ==============================================
--- 7. Check Service Status and Get URL
+-- 8. Check Service Status and Get URL
 -- ==============================================
 -- Check service status
 SELECT SYSTEM$GET_SERVICE_STATUS('SPCS_GUI_APP.APP.ETL_GUI_SERVICE');
@@ -99,7 +143,7 @@ CALL SYSTEM$GET_SERVICE_LOGS('SPCS_GUI_APP.APP.ETL_GUI_SERVICE', '0', 'etl-gui',
 SHOW ENDPOINTS IN SERVICE SPCS_GUI_APP.APP.ETL_GUI_SERVICE;
 
 -- ==============================================
--- 8. Cleanup (If needed)
+-- 9. Cleanup (If needed)
 -- ==============================================
 -- DROP SERVICE IF EXISTS SPCS_GUI_APP.APP.ETL_GUI_SERVICE;
 -- DROP COMPUTE POOL IF EXISTS SPCS_GUI_APP_POOL;

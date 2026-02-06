@@ -6,7 +6,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.core.config import settings
-from app.api import tables, workflows, execute
+from app.api import tables, workflows, execute, jobs
 
 # Configure logging
 logging.basicConfig(
@@ -34,6 +34,7 @@ app.add_middleware(
 app.include_router(tables.router, prefix="/api")
 app.include_router(workflows.router, prefix="/api")
 app.include_router(execute.router, prefix="/api")
+app.include_router(jobs.router, prefix="/api")
 
 
 @app.on_event("startup")

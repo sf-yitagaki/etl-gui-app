@@ -142,3 +142,54 @@ export const executeAPI = {
       body: JSON.stringify(data),
     }),
 };
+
+// Job APIs
+import type { JobInfo, JobCreateRequest, JobExecutionHistory } from '../types';
+
+export const jobAPI = {
+  list: () =>
+    fetchAPI<{ jobs: JobInfo[] }>('/jobs'),
+  
+  get: (id: string) =>
+    fetchAPI<{ job: JobInfo; recent_executions: JobExecutionHistory[] }>(
+      `/jobs/${encodeURIComponent(id)}`
+    ),
+  
+  create: (request: JobCreateRequest) =>
+    fetchAPI<{ success: boolean; id: string; task_name: string; stream_name?: string; message: string }>(
+      '/jobs',
+      {
+        method: 'POST',
+        body: JSON.stringify(request),
+      }
+    ),
+  
+  resume: (id: string) =>
+    fetchAPI<{ success: boolean; message: string }>(
+      `/jobs/${encodeURIComponent(id)}/resume`,
+      { method: 'PUT' }
+    ),
+  
+  suspend: (id: string) =>
+    fetchAPI<{ success: boolean; message: string }>(
+      `/jobs/${encodeURIComponent(id)}/suspend`,
+      { method: 'PUT' }
+    ),
+  
+  execute: (id: string) =>
+    fetchAPI<{ success: boolean; message: string }>(
+      `/jobs/${encodeURIComponent(id)}/execute`,
+      { method: 'POST' }
+    ),
+  
+  delete: (id: string) =>
+    fetchAPI<{ success: boolean; message: string }>(
+      `/jobs/${encodeURIComponent(id)}`,
+      { method: 'DELETE' }
+    ),
+  
+  getHistory: (id: string, limit = 20) =>
+    fetchAPI<{ job_id: string; executions: JobExecutionHistory[] }>(
+      `/jobs/${encodeURIComponent(id)}/history?limit=${limit}`
+    ),
+};
