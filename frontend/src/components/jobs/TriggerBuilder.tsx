@@ -8,13 +8,9 @@ interface TriggerBuilderProps {
   onChange: (trigger: TriggerConfig) => void;
 }
 
-interface DatabaseInfo {
-  name: string;
-  schemas: string[];
-}
-
 export default function TriggerBuilder({ trigger, onChange }: TriggerBuilderProps) {
-  const [databases, setDatabases] = useState<DatabaseInfo[]>([]);
+  const [databases, setDatabases] = useState<string[]>([]);
+  const [schemas, setSchemas] = useState<string[]>([]);
   const [tables, setTables] = useState<string[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -24,38 +20,46 @@ export default function TriggerBuilder({ trigger, onChange }: TriggerBuilderProp
     fetchDatabases();
   }, []);
 
-  // Fetch tables when database/schema changes
+  // Fetch schemas when database changes
+  useEffect(() => {
+    if (trigger.source_database) {
+      fetchSchemas(trigger.source_database);
+    } else {
+      setSchemas([]);
+    }
+  }, [trigger.source_database]);
+
+  // Fetch tables when schema changes
   useEffect(() => {
     if (trigger.source_database && trigger.source_schema) {
       fetchTables(trigger.source_database, trigger.source_schema);
+    } else {
+      setTables([]);
     }
   }, [trigger.source_database, trigger.source_schema]);
 
   const fetchDatabases = async () => {
     try {
       setLoading(true);
-      const response = await tableAPI.list();
-      
-      // Group tables by database and schema
-      const dbMap = new Map<string, Set<string>>();
-      response.tables.forEach((table: { database: string; schema: string }) => {
-        if (!dbMap.has(table.database)) {
-          dbMap.set(table.database, new Set());
-        }
-        dbMap.get(table.database)!.add(table.schema);
-      });
-
-      const dbList: DatabaseInfo[] = [];
-      dbMap.forEach((schemas, database) => {
-        dbList.push({
-          name: database,
-          schemas: Array.from(schemas).sort(),
-        });
-      });
-
-      setDatabases(dbList.sort((a, b) => a.name.localeCompare(b.name)));
+      setError(null);
+      const response = await tableAPI.listDatabases();
+      setDatabases(response.databases.map(db => db.name).sort());
     } catch (err) {
       setError('データベース一覧の取得に失敗しました');
+      console.error(err);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const fetchSchemas = async (database: string) => {
+    try {
+      setLoading(true);
+      setError(null);
+      const response = await tableAPI.listSchemas(database);
+      setSchemas(response.schemas.map(s => s.name).sort());
+    } catch (err) {
+      setError('スキーマ一覧の取得に失敗しました');
       console.error(err);
     } finally {
       setLoading(false);
@@ -65,16 +69,9 @@ export default function TriggerBuilder({ trigger, onChange }: TriggerBuilderProp
   const fetchTables = async (database: string, schema: string) => {
     try {
       setLoading(true);
-      const response = await tableAPI.list();
-      
-      const filteredTables = response.tables
-        .filter((t: { database: string; schema: string; name: string }) => 
-          t.database === database && t.schema === schema
-        )
-        .map((t: { name: string }) => t.name)
-        .sort();
-
-      setTables(filteredTables);
+      setError(null);
+      const response = await tableAPI.listTables(database, schema);
+      setTables(response.tables.map(t => t.name).sort());
     } catch (err) {
       setError('テーブル一覧の取得に失敗しました');
       console.error(err);
@@ -84,11 +81,10 @@ export default function TriggerBuilder({ trigger, onChange }: TriggerBuilderProp
   };
 
   const handleDatabaseChange = (database: string) => {
-    const db = databases.find(d => d.name === database);
     onChange({
       ...trigger,
       source_database: database,
-      source_schema: db?.schemas[0] || '',
+      source_schema: '',
       source_table: '',
     });
   };
@@ -107,8 +103,6 @@ export default function TriggerBuilder({ trigger, onChange }: TriggerBuilderProp
       source_table: table,
     });
   };
-
-  const selectedDb = databases.find(d => d.name === trigger.source_database);
 
   return (
     <div className="space-y-4">
@@ -157,8 +151,8 @@ export default function TriggerBuilder({ trigger, onChange }: TriggerBuilderProp
           >
             <option value="">データベースを選択...</option>
             {databases.map((db) => (
-              <option key={db.name} value={db.name}>
-                {db.name}
+              <option key={db} value={db}>
+                {db}
               </option>
             ))}
           </select>
@@ -176,7 +170,7 @@ export default function TriggerBuilder({ trigger, onChange }: TriggerBuilderProp
             disabled={!trigger.source_database || loading}
           >
             <option value="">スキーマを選択...</option>
-            {selectedDb?.schemas.map((schema) => (
+            {schemas.map((schema) => (
               <option key={schema} value={schema}>
                 {schema}
               </option>
