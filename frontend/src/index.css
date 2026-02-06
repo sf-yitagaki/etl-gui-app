@@ -1,0 +1,102 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  font-family: Inter, system-ui, Avenir, Helvetica, Arial, sans-serif;
+  line-height: 1.5;
+  font-weight: 400;
+  color: #213547;
+  background-color: #f8fafc;
+}
+
+body {
+  margin: 0;
+  min-width: 320px;
+  min-height: 100vh;
+}
+
+#root {
+  width: 100%;
+  height: 100vh;
+}
+
+/* React Flow custom styles */
+.react-flow__node {
+  font-size: 12px;
+}
+
+/* Remove default border from input/output nodes */
+.react-flow__node-input,
+.react-flow__node-output {
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  padding: 0 !important;
+}
+
+.react-flow__handle {
+  width: 10px;
+  height: 10px;
+}
+
+.react-flow__edge-path {
+  stroke-width: 2;
+}
+
+/* Custom node styles */
+.etl-node {
+  @apply bg-white rounded-lg shadow-md border-2 border-gray-200 min-w-[180px];
+}
+
+.etl-node:hover {
+  @apply shadow-lg border-snowflake-blue;
+}
+
+.etl-node.selected {
+  @apply border-snowflake-blue shadow-lg;
+}
+
+.etl-node-header {
+  @apply px-3 py-2 rounded-t-md flex items-center gap-2 font-medium text-white;
+}
+
+.etl-node-body {
+  @apply px-3 py-2 text-gray-600 text-sm;
+}
+
+/* Node type colors */
+.node-input .etl-node-header {
+  @apply bg-green-500;
+}
+
+.node-transform .etl-node-header {
+  @apply bg-blue-500;
+}
+
+.node-output .etl-node-header {
+  @apply bg-purple-500;
+}
+
+.node-join .etl-node-header {
+  @apply bg-orange-500;
+}
+
+/* Scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: #f1f5f9;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #94a3b8;
+}

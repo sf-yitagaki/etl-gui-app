@@ -1,0 +1,15 @@
+spec:
+  containers:
+    - name: etl-gui
+      image: /<database>/<schema>/<repo>/etl-gui-app:latest
+      resources:
+        requests:
+          memory: 2G
+          cpu: 1
+        limits:
+          memory: 4G
+          cpu: 2
+  endpoints:
+    - name: app
+      port: 80
+      public: true

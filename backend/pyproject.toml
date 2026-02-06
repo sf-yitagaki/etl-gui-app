@@ -1,0 +1,19 @@
+[tool.poetry]
+name = "etl-gui-backend"
+version = "1.0.0"
+description = "GUI ETL Application Backend for Snowflake"
+authors = ["Snowflake"]
+
+[tool.poetry.dependencies]
+python = "^3.11"
+fastapi = "^0.109.0"
+uvicorn = "^0.27.0"
+snowflake-connector-python = "^3.6.0"
+pydantic = "^2.5.0"
+pydantic-settings = "^2.1.0"
+python-multipart = "^0.0.6"
+pandas = "^2.1.0"
+
+[build-system]
+requires = ["poetry-core"]
+build-backend = "poetry.core.masonry.api"

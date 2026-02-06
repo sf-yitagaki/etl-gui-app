@@ -1,0 +1,867 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ETL GUI Application - Architecture & Setup Guide</title>
+    <script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+    <style>
+        :root {
+            --snowflake-blue: #29b5e8;
+            --snowflake-dark: #1a73e8;
+            --bg-color: #f8fafc;
+            --card-bg: #ffffff;
+            --text-color: #1e293b;
+            --text-muted: #64748b;
+            --border-color: #e2e8f0;
+        }
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            line-height: 1.6;
+        }
+        
+        .header {
+            background: linear-gradient(135deg, var(--snowflake-blue), var(--snowflake-dark));
+            color: white;
+            padding: 3rem 2rem;
+            text-align: center;
+        }
+        
+        .header h1 {
+            font-size: 2.5rem;
+            margin-bottom: 0.5rem;
+        }
+        
+        .header p {
+            font-size: 1.2rem;
+            opacity: 0.9;
+        }
+        
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 2rem;
+        }
+        
+        .section {
+            background: var(--card-bg);
+            border-radius: 12px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+            padding: 2rem;
+            margin-bottom: 2rem;
+        }
+        
+        .section h2 {
+            color: var(--snowflake-dark);
+            border-bottom: 2px solid var(--snowflake-blue);
+            padding-bottom: 0.5rem;
+            margin-bottom: 1.5rem;
+        }
+        
+        .section h3 {
+            color: var(--text-color);
+            margin: 1.5rem 0 1rem;
+        }
+        
+        .mermaid {
+            background: #fafafa;
+            border-radius: 8px;
+            padding: 1rem;
+            margin: 1rem 0;
+        }
+        
+        .step {
+            display: flex;
+            margin-bottom: 1.5rem;
+            align-items: flex-start;
+        }
+        
+        .step-number {
+            background: var(--snowflake-blue);
+            color: white;
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            flex-shrink: 0;
+            margin-right: 1rem;
+        }
+        
+        .step-content {
+            flex: 1;
+        }
+        
+        .step-content h4 {
+            margin-bottom: 0.5rem;
+            color: var(--text-color);
+        }
+        
+        .step-content p {
+            color: var(--text-muted);
+            margin-bottom: 0.5rem;
+        }
+        
+        pre {
+            background: #1e293b;
+            color: #e2e8f0;
+            padding: 1rem;
+            border-radius: 8px;
+            overflow-x: auto;
+            font-size: 0.9rem;
+            margin: 0.5rem 0;
+        }
+        
+        code {
+            font-family: 'Consolas', 'Monaco', monospace;
+        }
+        
+        .inline-code {
+            background: #f1f5f9;
+            padding: 0.2rem 0.4rem;
+            border-radius: 4px;
+            font-size: 0.9em;
+            color: #e11d48;
+        }
+        
+        .tech-stack {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1rem;
+            margin-top: 1rem;
+        }
+        
+        .tech-item {
+            background: #f8fafc;
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 1rem;
+            text-align: center;
+        }
+        
+        .tech-item h4 {
+            color: var(--snowflake-dark);
+            margin-bottom: 0.5rem;
+        }
+        
+        .tech-item p {
+            font-size: 0.9rem;
+            color: var(--text-muted);
+        }
+        
+        .file-tree {
+            background: #f8fafc;
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 1rem;
+            font-family: monospace;
+            font-size: 0.9rem;
+        }
+        
+        .file-tree ul {
+            list-style: none;
+            padding-left: 1.5rem;
+        }
+        
+        .file-tree > ul {
+            padding-left: 0;
+        }
+        
+        .file-tree li {
+            padding: 0.2rem 0;
+        }
+        
+        .file-tree .folder {
+            color: var(--snowflake-dark);
+            font-weight: bold;
+        }
+        
+        .file-tree .file {
+            color: var(--text-muted);
+        }
+        
+        .warning {
+            background: #fef3c7;
+            border-left: 4px solid #f59e0b;
+            padding: 1rem;
+            border-radius: 0 8px 8px 0;
+            margin: 1rem 0;
+        }
+        
+        .info {
+            background: #e0f2fe;
+            border-left: 4px solid var(--snowflake-blue);
+            padding: 1rem;
+            border-radius: 0 8px 8px 0;
+            margin: 1rem 0;
+        }
+        
+        .toc {
+            background: #f8fafc;
+            border-radius: 8px;
+            padding: 1.5rem;
+            margin-bottom: 2rem;
+        }
+        
+        .toc h3 {
+            margin-bottom: 1rem;
+        }
+        
+        .toc ul {
+            list-style: none;
+        }
+        
+        .toc li {
+            padding: 0.3rem 0;
+        }
+        
+        .toc a {
+            color: var(--snowflake-dark);
+            text-decoration: none;
+        }
+        
+        .toc a:hover {
+            text-decoration: underline;
+        }
+        
+        @media (max-width: 768px) {
+            .header h1 {
+                font-size: 1.8rem;
+            }
+            
+            .container {
+                padding: 1rem;
+            }
+            
+            .section {
+                padding: 1.5rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <header class="header">
+        <h1>ETL GUI Application</h1>
+        <p>Snowpark Container Services (SPCS) Architecture & Setup Guide</p>
+    </header>
+    
+    <div class="container">
+        <nav class="toc">
+            <h3>目次</h3>
+            <ul>
+                <li><a href="#overview">1. システム概要</a></li>
+                <li><a href="#architecture">2. アーキテクチャ図</a></li>
+                <li><a href="#data-flow">3. データアクセスフロー</a></li>
+                <li><a href="#tech-stack">4. 技術スタック</a></li>
+                <li><a href="#project-structure">5. プロジェクト構成</a></li>
+                <li><a href="#prerequisites">6. 前提条件</a></li>
+                <li><a href="#setup">7. 環境セットアップ手順</a></li>
+                <li><a href="#deployment">8. デプロイ手順</a></li>
+                <li><a href="#troubleshooting">9. トラブルシューティング</a></li>
+            </ul>
+        </nav>
+
+        <!-- 1. システム概要 -->
+        <section id="overview" class="section">
+            <h2>1. システム概要</h2>
+            <p>
+                ETL GUI Applicationは、Snowflake上でGUIベースのデータ変換ワークフローを構築・実行できるWebアプリケーションです。
+                Snowpark Container Services (SPCS) 上で動作し、ノーコードでデータパイプラインを作成できます。
+            </p>
+            
+            <h3>主な機能</h3>
+            <ul>
+                <li><strong>ビジュアルワークフロービルダー</strong> - ドラッグ&ドロップでETLパイプラインを構築</li>
+                <li><strong>リアルタイムプレビュー</strong> - 各ステップでデータを即座に確認</li>
+                <li><strong>多様な変換ノード</strong> - フィルター、ソート、結合、集計など</li>
+                <li><strong>Snowflake統合</strong> - OAuth認証によるセキュアなデータアクセス</li>
+                <li><strong>ワークフロー保存</strong> - 作成したパイプラインを保存・再利用</li>
+            </ul>
+        </section>
+
+        <!-- 2. アーキテクチャ図 -->
+        <section id="architecture" class="section">
+            <h2>2. アーキテクチャ図</h2>
+            
+            <h3>全体構成</h3>
+            <div class="mermaid">
+graph TB
+    subgraph "User Browser"
+        UI[React Frontend<br/>xyflow + Tailwind CSS]
+    end
+    
+    subgraph "Snowpark Container Services"
+        subgraph "Docker Container"
+            NGINX[Nginx<br/>Port 80]
+            FASTAPI[FastAPI Backend<br/>Port 8000]
+            NGINX --> FASTAPI
+        end
+        TOKEN["/snowflake/session/token<br/>OAuth Token"]
+    end
+    
+    subgraph "Snowflake Platform"
+        WAREHOUSE[Compute Warehouse]
+        subgraph "Databases"
+            APPDB[("SPCS_GUI_APP<br/>Database")]
+            USERDB[("User Databases<br/>Data Sources")]
+        end
+    end
+    
+    UI -->|HTTPS| NGINX
+    FASTAPI -->|OAuth Token| TOKEN
+    FASTAPI -->|snowflake-connector-python| WAREHOUSE
+    WAREHOUSE --> APPDB
+    WAREHOUSE --> USERDB
+    
+    style UI fill:#61dafb,color:#000
+    style NGINX fill:#009639,color:#fff
+    style FASTAPI fill:#009688,color:#fff
+    style WAREHOUSE fill:#29b5e8,color:#fff
+    style APPDB fill:#1a73e8,color:#fff
+    style USERDB fill:#1a73e8,color:#fff
+            </div>
+            
+            <h3>コンポーネント構成</h3>
+            <div class="mermaid">
+graph LR
+    subgraph "Frontend (React + TypeScript)"
+        APP[App.tsx]
+        CANVAS[FlowCanvas]
+        NODES[Node Components]
+        CONFIG[ConfigPanel]
+        PREVIEW[PreviewPanel]
+        STORE[Zustand Store]
+        
+        APP --> CANVAS
+        APP --> CONFIG
+        APP --> PREVIEW
+        CANVAS --> NODES
+        CONFIG --> STORE
+        NODES --> STORE
+    end
+    
+    subgraph "Backend (FastAPI + Python)"
+        MAIN[main.py]
+        TABLES[tables.py<br/>API]
+        WORKFLOWS[workflows.py<br/>API]
+        EXECUTE[execute.py<br/>API]
+        
+        MAIN --> TABLES
+        MAIN --> WORKFLOWS
+        MAIN --> EXECUTE
+        
+        TABLESERV[table_service.py]
+        TRANSFORM[transform_engine.py]
+        WFEXEC[workflow_executor.py]
+        DATABASE[database.py]
+        
+        TABLES --> TABLESERV
+        EXECUTE --> TRANSFORM
+        EXECUTE --> WFEXEC
+        TABLESERV --> DATABASE
+        WFEXEC --> DATABASE
+    end
+    
+    STORE -->|REST API| MAIN
+    
+    style APP fill:#61dafb,color:#000
+    style MAIN fill:#009688,color:#fff
+    style STORE fill:#764abc,color:#fff
+            </div>
+        </section>
+
+        <!-- 3. データアクセスフロー -->
+        <section id="data-flow" class="section">
+            <h2>3. データアクセスフロー</h2>
+            
+            <h3>認証フロー</h3>
+            <div class="mermaid">
+sequenceDiagram
+    participant User as User Browser
+    participant SPCS as SPCS Gateway
+    participant App as ETL GUI App
+    participant SF as Snowflake
+    
+    User->>SPCS: Access Application URL
+    SPCS->>User: Redirect to Snowflake Login
+    User->>SF: Authenticate (SSO/Password)
+    SF->>SPCS: Return Session Token
+    SPCS->>App: Inject Token to /snowflake/session/token
+    SPCS->>User: Return Application Page
+    User->>App: API Request (List Databases)
+    App->>App: Read OAuth Token from File
+    App->>SF: Query with OAuth Token
+    SF->>App: Return Results
+    App->>User: Return JSON Response
+            </div>
+            
+            <h3>ワークフロー実行フロー</h3>
+            <div class="mermaid">
+sequenceDiagram
+    participant UI as React Frontend
+    participant API as FastAPI Backend
+    participant GEN as SQLGenerator
+    participant SF as Snowflake
+    
+    UI->>API: POST /api/execute/preview<br/>{nodes, edges, target_node_id}
+    API->>GEN: generate_sql(target_node_id)
+    
+    loop For each upstream node
+        GEN->>GEN: Resolve dependencies
+        GEN->>GEN: Generate SQL fragment
+    end
+    
+    GEN->>API: Return composed SQL
+    API->>SF: Execute SQL Query
+    SF->>API: Return Result Set
+    API->>UI: Return {columns, data, generated_sql}
+    UI->>UI: Display Preview Table
+            </div>
+            
+            <h3>カラム伝播フロー</h3>
+            <div class="mermaid">
+flowchart LR
+    subgraph "Input Node"
+        I1[Table Selection]
+        I2[Fetch Schema API]
+        I3[setNodeColumns]
+    end
+    
+    subgraph "Transform Node"
+        T1[propagateColumnsFromNode]
+        T2[Calculate outputColumns]
+    end
+    
+    subgraph "Join Node"
+        J1[Receive left/right columns]
+        J2[Deduplicate join keys]
+        J3[Rename conflicts]
+    end
+    
+    I1 --> I2
+    I2 --> I3
+    I3 -->|outputColumns| T1
+    T1 --> T2
+    T2 -->|outputColumns| J1
+    J1 --> J2
+    J2 --> J3
+    J3 -->|outputColumns| T1
+            </div>
+        </section>
+
+        <!-- 4. 技術スタック -->
+        <section id="tech-stack" class="section">
+            <h2>4. 技術スタック</h2>
+            
+            <div class="tech-stack">
+                <div class="tech-item">
+                    <h4>Frontend</h4>
+                    <p>React 18 + TypeScript</p>
+                </div>
+                <div class="tech-item">
+                    <h4>State Management</h4>
+                    <p>Zustand</p>
+                </div>
+                <div class="tech-item">
+                    <h4>Workflow Canvas</h4>
+                    <p>@xyflow/react (React Flow)</p>
+                </div>
+                <div class="tech-item">
+                    <h4>Styling</h4>
+                    <p>Tailwind CSS</p>
+                </div>
+                <div class="tech-item">
+                    <h4>Backend</h4>
+                    <p>FastAPI (Python 3.11)</p>
+                </div>
+                <div class="tech-item">
+                    <h4>Database Connector</h4>
+                    <p>snowflake-connector-python</p>
+                </div>
+                <div class="tech-item">
+                    <h4>Web Server</h4>
+                    <p>Nginx (Reverse Proxy)</p>
+                </div>
+                <div class="tech-item">
+                    <h4>Container</h4>
+                    <p>Docker (linux/amd64)</p>
+                </div>
+                <div class="tech-item">
+                    <h4>Platform</h4>
+                    <p>Snowpark Container Services</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- 5. プロジェクト構成 -->
+        <section id="project-structure" class="section">
+            <h2>5. プロジェクト構成</h2>
+            
+            <div class="file-tree">
+                <ul>
+                    <li><span class="folder">SPCS_GUI_APP/</span>
+                        <ul>
+                            <li><span class="file">Dockerfile</span> - マルチステージビルド設定</li>
+                            <li><span class="file">nginx.conf</span> - リバースプロキシ設定</li>
+                            <li><span class="file">start.sh</span> - コンテナ起動スクリプト</li>
+                            <li><span class="file">setup.sql</span> - Snowflake環境セットアップSQL</li>
+                            <li><span class="folder">backend/</span>
+                                <ul>
+                                    <li><span class="file">main.py</span> - FastAPIエントリーポイント</li>
+                                    <li><span class="file">pyproject.toml</span> - Python依存関係</li>
+                                    <li><span class="folder">app/</span>
+                                        <ul>
+                                            <li><span class="folder">api/</span> - APIエンドポイント
+                                                <ul>
+                                                    <li><span class="file">tables.py</span> - テーブル操作API</li>
+                                                    <li><span class="file">workflows.py</span> - ワークフローCRUD</li>
+                                                    <li><span class="file">execute.py</span> - SQL実行API</li>
+                                                </ul>
+                                            </li>
+                                            <li><span class="folder">core/</span>
+                                                <ul>
+                                                    <li><span class="file">database.py</span> - Snowflake接続管理</li>
+                                                    <li><span class="file">config.py</span> - 設定管理</li>
+                                                </ul>
+                                            </li>
+                                            <li><span class="folder">services/</span>
+                                                <ul>
+                                                    <li><span class="file">transform_engine.py</span> - SQL生成エンジン</li>
+                                                    <li><span class="file">workflow_executor.py</span> - ワークフロー実行</li>
+                                                    <li><span class="file">table_service.py</span> - テーブルメタデータ</li>
+                                                </ul>
+                                            </li>
+                                        </ul>
+                                    </li>
+                                </ul>
+                            </li>
+                            <li><span class="folder">frontend/</span>
+                                <ul>
+                                    <li><span class="file">package.json</span> - Node.js依存関係</li>
+                                    <li><span class="file">vite.config.ts</span> - Viteビルド設定</li>
+                                    <li><span class="folder">src/</span>
+                                        <ul>
+                                            <li><span class="file">App.tsx</span> - メインコンポーネント</li>
+                                            <li><span class="folder">components/</span> - UIコンポーネント</li>
+                                            <li><span class="folder">store/</span> - Zustand状態管理</li>
+                                            <li><span class="folder">utils/</span> - APIクライアント</li>
+                                            <li><span class="folder">types/</span> - TypeScript型定義</li>
+                                        </ul>
+                                    </li>
+                                </ul>
+                            </li>
+                        </ul>
+                    </li>
+                </ul>
+            </div>
+        </section>
+
+        <!-- 6. 前提条件 -->
+        <section id="prerequisites" class="section">
+            <h2>6. 前提条件</h2>
+            
+            <h3>ローカル開発環境</h3>
+            <ul>
+                <li><strong>Node.js</strong> v20以上</li>
+                <li><strong>Python</strong> 3.11以上</li>
+                <li><strong>Docker Desktop</strong> (linux/amd64ビルド対応)</li>
+                <li><strong>Snowflake CLI</strong> (snow コマンド)</li>
+            </ul>
+            
+            <h3>Snowflake環境</h3>
+            <ul>
+                <li><strong>Snowflakeアカウント</strong> (Enterprise Edition以上推奨)</li>
+                <li><strong>ACCOUNTADMIN</strong> または以下の権限:
+                    <ul>
+                        <li>CREATE DATABASE</li>
+                        <li>CREATE COMPUTE POOL</li>
+                        <li>CREATE IMAGE REPOSITORY</li>
+                        <li>CREATE SERVICE</li>
+                    </ul>
+                </li>
+                <li><strong>External Access Integration</strong> (オプション、外部通信が必要な場合)</li>
+            </ul>
+            
+            <div class="info">
+                <strong>Note:</strong> SPCSはSnowflakeの一部リージョンで利用可能です。
+                利用可能なリージョンは <a href="https://docs.snowflake.com/en/developer-guide/snowpark-container-services/overview" target="_blank">公式ドキュメント</a> をご確認ください。
+            </div>
+        </section>
+
+        <!-- 7. 環境セットアップ手順 -->
+        <section id="setup" class="section">
+            <h2>7. 環境セットアップ手順</h2>
+            
+            <div class="step">
+                <div class="step-number">1</div>
+                <div class="step-content">
+                    <h4>Snowflake CLIのインストール</h4>
+                    <p>Snowflake CLIをインストールし、接続設定を行います。</p>
+                    <pre><code># macOS (Homebrew)
+brew install snowflake-cli
+
+# pip でのインストール
+pip install snowflake-cli
+
+# 接続設定 (初回のみ)
+snow connection add</code></pre>
+                </div>
+            </div>
+            
+            <div class="step">
+                <div class="step-number">2</div>
+                <div class="step-content">
+                    <h4>Snowflake環境の作成</h4>
+                    <p>データベース、スキーマ、Image Repository、Compute Poolを作成します。</p>
+                    <pre><code>-- Snowflakeワークシートで実行
+
+-- 1. データベースとスキーマの作成
+CREATE DATABASE IF NOT EXISTS SPCS_GUI_APP;
+USE DATABASE SPCS_GUI_APP;
+CREATE SCHEMA IF NOT EXISTS APP;
+CREATE SCHEMA IF NOT EXISTS DATA;
+CREATE SCHEMA IF NOT EXISTS WORKFLOWS;
+
+-- 2. Image Repositoryの作成
+CREATE IMAGE REPOSITORY IF NOT EXISTS SPCS_GUI_APP.APP.IMAGE_REPO;
+
+-- Repository URLを確認 (Dockerプッシュ先)
+SHOW IMAGE REPOSITORIES IN SCHEMA SPCS_GUI_APP.APP;</code></pre>
+                </div>
+            </div>
+            
+            <div class="step">
+                <div class="step-number">3</div>
+                <div class="step-content">
+                    <h4>Compute Poolの作成</h4>
+                    <p>コンテナを実行するCompute Poolを作成します。</p>
+                    <pre><code>-- Compute Poolの作成
+CREATE COMPUTE POOL IF NOT EXISTS SPCS_GUI_APP_POOL
+    MIN_NODES = 1
+    MAX_NODES = 1
+    INSTANCE_FAMILY = CPU_X64_XS
+    AUTO_RESUME = TRUE
+    AUTO_SUSPEND_SECS = 3600;
+
+-- ステータス確認 (ACTIVEになるまで待機)
+DESCRIBE COMPUTE POOL SPCS_GUI_APP_POOL;</code></pre>
+                    <div class="warning">
+                        <strong>重要:</strong> Compute PoolがACTIVEになるまで数分かかる場合があります。
+                        STARTINGの状態ではサービスを作成できません。
+                    </div>
+                </div>
+            </div>
+            
+            <div class="step">
+                <div class="step-number">4</div>
+                <div class="step-content">
+                    <h4>ワークフロー保存テーブルの作成</h4>
+                    <p>ワークフローを保存するテーブルを作成します。</p>
+                    <pre><code>CREATE TABLE IF NOT EXISTS SPCS_GUI_APP.WORKFLOWS.SAVED_WORKFLOWS (
+    ID VARCHAR PRIMARY KEY,
+    NAME VARCHAR NOT NULL,
+    DESCRIPTION VARCHAR,
+    WORKFLOW_JSON VARIANT NOT NULL,
+    CREATED_AT TIMESTAMP_NTZ DEFAULT CURRENT_TIMESTAMP(),
+    UPDATED_AT TIMESTAMP_NTZ DEFAULT CURRENT_TIMESTAMP(),
+    CREATED_BY VARCHAR
+);</code></pre>
+                </div>
+            </div>
+            
+            <div class="step">
+                <div class="step-number">5</div>
+                <div class="step-content">
+                    <h4>External Access Integration の作成 (オプション)</h4>
+                    <p>外部通信が必要な場合は、Integration を作成します。</p>
+                    <pre><code>-- Network Ruleの作成
+CREATE OR REPLACE NETWORK RULE allow_all_rule
+  MODE = EGRESS
+  TYPE = HOST_PORT
+  VALUE_LIST = ('0.0.0.0:443', '0.0.0.0:80');
+
+-- External Access Integrationの作成
+CREATE OR REPLACE EXTERNAL ACCESS INTEGRATION ALLOW_ALL_ACCESS_INTEGRATION
+  ALLOWED_NETWORK_RULES = (allow_all_rule)
+  ENABLED = TRUE;</code></pre>
+                </div>
+            </div>
+        </section>
+
+        <!-- 8. デプロイ手順 -->
+        <section id="deployment" class="section">
+            <h2>8. デプロイ手順</h2>
+            
+            <div class="step">
+                <div class="step-number">1</div>
+                <div class="step-content">
+                    <h4>ソースコードの取得</h4>
+                    <p>プロジェクトディレクトリに移動します。</p>
+                    <pre><code>cd /path/to/SPCS_GUI_APP</code></pre>
+                </div>
+            </div>
+            
+            <div class="step">
+                <div class="step-number">2</div>
+                <div class="step-content">
+                    <h4>フロントエンドのビルド (オプション - ローカル確認用)</h4>
+                    <p>Dockerビルドに含まれますが、ローカルで確認する場合:</p>
+                    <pre><code>cd frontend
+npm install
+npm run build</code></pre>
+                </div>
+            </div>
+            
+            <div class="step">
+                <div class="step-number">3</div>
+                <div class="step-content">
+                    <h4>Dockerイメージのビルド</h4>
+                    <p>linux/amd64プラットフォーム向けにビルドします。</p>
+                    <pre><code># プロジェクトルートで実行
+docker build --platform linux/amd64 -t etl-gui-app:latest .</code></pre>
+                </div>
+            </div>
+            
+            <div class="step">
+                <div class="step-number">4</div>
+                <div class="step-content">
+                    <h4>Snowflake Image Registryへのログイン</h4>
+                    <p>Snowflake CLIでレジストリにログインします。</p>
+                    <pre><code>snow spcs image-registry login --connection &lt;CONNECTION_NAME&gt;</code></pre>
+                </div>
+            </div>
+            
+            <div class="step">
+                <div class="step-number">5</div>
+                <div class="step-content">
+                    <h4>イメージのタグ付けとプッシュ</h4>
+                    <p>Image RepositoryのURLは手順2で確認したものを使用します。</p>
+                    <pre><code># イメージにタグを付ける
+docker tag etl-gui-app:latest \
+  &lt;ACCOUNT&gt;.registry.snowflakecomputing.com/spcs_gui_app/app/image_repo/etl-gui-app:latest
+
+# イメージをプッシュ
+docker push \
+  &lt;ACCOUNT&gt;.registry.snowflakecomputing.com/spcs_gui_app/app/image_repo/etl-gui-app:latest</code></pre>
+                </div>
+            </div>
+            
+            <div class="step">
+                <div class="step-number">6</div>
+                <div class="step-content">
+                    <h4>SPCSサービスの作成</h4>
+                    <p>Snowflakeワークシートでサービスを作成します。</p>
+                    <pre><code>CREATE SERVICE SPCS_GUI_APP.APP.ETL_GUI_SERVICE
+  IN COMPUTE POOL SPCS_GUI_APP_POOL
+  EXTERNAL_ACCESS_INTEGRATIONS = (ALLOW_ALL_ACCESS_INTEGRATION)
+  FROM SPECIFICATION $$
+spec:
+  containers:
+    - name: etl-gui
+      image: /spcs_gui_app/app/image_repo/etl-gui-app:latest
+      resources:
+        requests:
+          memory: 2G
+          cpu: 1
+        limits:
+          memory: 4G
+          cpu: 2
+  endpoints:
+    - name: app
+      port: 80
+      public: true
+  networkPolicyConfig:
+    allowInternetEgress: true
+$$;</code></pre>
+                </div>
+            </div>
+            
+            <div class="step">
+                <div class="step-number">7</div>
+                <div class="step-content">
+                    <h4>サービスの確認</h4>
+                    <p>サービスのステータスとエンドポイントURLを確認します。</p>
+                    <pre><code>-- サービスステータスの確認
+SELECT SYSTEM$GET_SERVICE_STATUS('SPCS_GUI_APP.APP.ETL_GUI_SERVICE');
+
+-- エンドポイントURLの確認
+SHOW ENDPOINTS IN SERVICE SPCS_GUI_APP.APP.ETL_GUI_SERVICE;
+
+-- ログの確認 (トラブルシューティング用)
+CALL SYSTEM$GET_SERVICE_LOGS('SPCS_GUI_APP.APP.ETL_GUI_SERVICE', 0, 'etl-gui', 500);</code></pre>
+                </div>
+            </div>
+            
+            <div class="info">
+                <strong>完了:</strong> エンドポイントURLが表示されたら、ブラウザでアクセスしてアプリケーションを使用できます。
+                初回アクセス時はSnowflakeの認証が求められます。
+            </div>
+        </section>
+
+        <!-- 9. トラブルシューティング -->
+        <section id="troubleshooting" class="section">
+            <h2>9. トラブルシューティング</h2>
+            
+            <h3>よくある問題と解決策</h3>
+            
+            <h4>1. サービスがPENDING状態のまま</h4>
+            <ul>
+                <li>Compute PoolがACTIVE状態か確認: <code class="inline-code">DESCRIBE COMPUTE POOL SPCS_GUI_APP_POOL;</code></li>
+                <li>イメージが正しくプッシュされているか確認</li>
+            </ul>
+            
+            <h4>2. "Client is unauthorized to use Snowpark Container Services OAuth token" エラー</h4>
+            <ul>
+                <li>サービス仕様でホスト/アカウントを手動指定していないか確認</li>
+                <li>SPCS環境では <code class="inline-code">SNOWFLAKE_HOST</code> と <code class="inline-code">SNOWFLAKE_ACCOUNT</code> は自動提供される</li>
+            </ul>
+            
+            <h4>3. データベースが表示されない</h4>
+            <ul>
+                <li>サービスログを確認: <code class="inline-code">CALL SYSTEM$GET_SERVICE_LOGS(...)</code></li>
+                <li>OAuthトークンファイルの存在確認</li>
+                <li>ユーザーに対象データベースへのアクセス権限があるか確認</li>
+            </ul>
+            
+            <h4>4. JOINで "duplicate column name" エラー</h4>
+            <ul>
+                <li>アプリケーションが自動的に重複カラム名を処理するよう更新済み</li>
+                <li>最新のイメージにアップデートしてください</li>
+            </ul>
+            
+            <h4>5. サービスの再デプロイ</h4>
+            <pre><code>-- サービスを削除して再作成
+DROP SERVICE IF EXISTS SPCS_GUI_APP.APP.ETL_GUI_SERVICE;
+
+-- (新しいイメージをプッシュ後) サービスを再作成
+CREATE SERVICE SPCS_GUI_APP.APP.ETL_GUI_SERVICE ...;</code></pre>
+        </section>
+    </div>
+    
+    <script>
+        mermaid.initialize({ 
+            startOnLoad: true,
+            theme: 'base',
+            themeVariables: {
+                primaryColor: '#29b5e8',
+                primaryTextColor: '#fff',
+                primaryBorderColor: '#1a73e8',
+                lineColor: '#64748b',
+                secondaryColor: '#f8fafc',
+                tertiaryColor: '#e2e8f0'
+            }
+        });
+    </script>
+</body>
+</html>
